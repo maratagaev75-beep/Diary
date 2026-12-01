@@ -1,21 +1,23 @@
-<! html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Дневник</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дневник 7Г</title>
 <style>
-  body { font-family: system-ui, sans-serif; background:#1e1e2e; color:#cdd6f4;
-         display:flex; justify-content:center; padding:20px; margin:0; }
-  .widget { width:340px; background:#313244; border-radius:16px;
-            padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
-  .header { font-size:13px; opacity:.7; margin-bottom:12px; }
+  body { font-family: system-ui, -apple-system, sans-serif; background:#1e1e2e; color:#cdd6f4;
+         display:flex; justify-content:center; padding:12px; margin:0; }
+  .widget { width:100%; max-width:400px; background:#313244; border-radius:16px;
+            padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.4); box-sizing: border-box; }
+  .header { font-size:14px; font-weight: 600; opacity:.9; margin-bottom:12px; text-align: center; }
   .lesson { display:flex; padding:8px 10px; border-radius:8px;
-            margin-bottom:4px; gap:10px; align-items:center; }
+            margin-bottom:6px; gap:8px; align-items:center; background: #45475a; }
   .lesson.current { background:#89b4fa; color:#1e1e2e; font-weight:600; }
   .lesson.done { opacity:.35; }
-  .time { font-size:12px; min-width:92px; opacity:.8; }
-  .name { font-size:14px; }
-  .room { font-size:11px; opacity:.6; margin-left:auto; }
+  .time { font-size:12px; min-width:85px; opacity:.8; font-weight: bold; }
+  .name { font-size:14px; flex-grow: 1; }
+  .room { font-size:12px; opacity:.7; font-weight: bold; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; }
+  .lesson.current .room { background: rgba(255,255,255,0.3); opacity: 1; }
 </style>
 </head>
 <body>
@@ -28,19 +30,54 @@
 const days = ["Воскресенье","Понедельник","Вторник","Среда",
               "Четверг","Пятница","Суббота"];
 
-// ✏️ Сюда вписываешь своё расписание
+// Расписание 7Г
 const schedule = {
   "Понедельник": [
-    { start:"08:30", end:"09:15", name:"Математика",    room:"204" },
-    { start:"09:25", end:"10:10", name:"Русский язык",   room:"112" },
-    { start:"10:25", end:"11:10", name:"Физика",        room:"301" },
-    { start:"11:25", end:"12:10", name:"История",       room:"205" },
+    { start:"12:35", end:"13:15", name:"Физика", room:"2.10" },
+    { start:"13:20", end:"14:00", name:"Разговоры о важном", room:"2.6" },
+    { start:"14:05", end:"14:45", name:"География", room:"2.1" },
+    { start:"14:50", end:"15:30", name:"Английский язык", room:"2.16/1.14" },
+    { start:"15:35", end:"16:15", name:"Алгебра", room:"2.6" },
+    { start:"16:20", end:"17:00", name:"Физкультура", room:"" }
   ],
   "Вторник": [
-    { start:"08:30", end:"09:15", name:"Информатика",   room:"310" },
-    { start:"09:25", end:"10:10", name:"Английский",    room:"108" },
+    { start:"11:05", end:"11:45", name:"ПК Математика", room:"2.6" },
+    { start:"11:50", end:"12:30", name:"Физика", room:"2.10" },
+    { start:"12:35", end:"13:15", name:"Инф/англ", room:"2.10/1.14" },
+    { start:"13:20", end:"14:00", name:"Англ/инф", room:"2.16/2.10" },
+    { start:"14:05", end:"14:45", name:"Русский язык", room:"1.8" },
+    { start:"14:50", end:"15:30", name:"Музыка", room:"1.3" },
+    { start:"15:35", end:"16:15", name:"Литература", room:"1.8" }
   ],
-  // ... остальные дни
+  "Среда": [
+    { start:"11:05", end:"11:45", name:"Алгебра", room:"2.6" },
+    { start:"11:50", end:"12:30", name:"История", room:"1.9" },
+    { start:"12:35", end:"13:15", name:"Русский язык", room:"1.8" },
+    { start:"13:20", end:"14:00", name:"ИЗО", room:"2.1" },
+    { start:"14:05", end:"14:45", name:"География", room:"2.1" },
+    { start:"14:50", end:"15:30", name:"Профориентация", room:"2.6" },
+    { start:"15:35", end:"16:15", name:"ПК Русский язык", room:"1.8" }
+  ],
+  "Четверг": [
+    { start:"11:05", end:"11:45", name:"Русский язык", room:"1.8" },
+    { start:"11:50", end:"12:30", name:"Геометрия", room:"2.6" },
+    { start:"12:35", end:"13:15", name:"История", room:"1.9" },
+    { start:"13:20", end:"14:00", name:"Английский язык", room:"2.16/1.14" },
+    { start:"14:05", end:"14:45", name:"Вероятность", room:"2.6" },
+    { start:"14:50", end:"15:30", name:"Русский язык", room:"1.8" },
+    { start:"15:35", end:"16:15", name:"Литература", room:"1.8" }
+  ],
+  "Пятница": [
+    { start:"11:05", end:"11:45", name:"Алгебра", room:"2.6" },
+    { start:"11:50", end:"12:30", name:"История", room:"1.9" },
+    { start:"12:35", end:"13:15", name:"Геометрия", room:"2.6" },
+    { start:"13:20", end:"14:00", name:"Технология", room:"2.12/2.8" },
+    { start:"14:05", end:"14:45", name:"Биология", room:"2.11" },
+    { start:"14:50", end:"15:30", name:"Физкультура", room:"" },
+    { start:"15:35", end:"16:15", name:"Технология", room:"2.12/2.8" }
+  ],
+  "Суббота": [],
+  "Воскресенье": []
 };
 
 function render() {
@@ -50,10 +87,12 @@ function render() {
   const header = document.getElementById('header');
   const box = document.getElementById('schedule');
 
-  header.textContent = dayName + ", " + now.toLocaleDateString('ru-RU');
+  // Красиво выводим дату
+  const options = { day: 'numeric', month: 'long' };
+  header.textContent = dayName + ", " + now.toLocaleDateString('ru-RU', options);
 
   if (!list.length) {
-    box.innerHTML = '<div class="lesson">Уроков нет 🎉</div>';
+    box.innerHTML = '<div class="lesson" style="justify-content:center;">Уроков нет 🎉</div>';
     return;
   }
 
@@ -70,13 +109,13 @@ function render() {
     return `<div class="lesson ${cls}">
       <div class="time">${l.start}–${l.end}</div>
       <div class="name">${l.name}</div>
-      <div class="room">${l.room}</div>
+      ${l.room ? `<div class="room">${l.room}</div>` : ''}
     </div>`;
   }).join('');
 }
 
 render();
-setInterval(render, 30_000); // обновляем каждые 30 сек
+setInterval(render, 30_000); // Обновляем каждые 30 секунд
 </script>
 </body>
 </html>
