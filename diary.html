@@ -1,0 +1,82 @@
+<! html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Дневник</title>
+<style>
+  body { font-family: system-ui, sans-serif; background:#1e1e2e; color:#cdd6f4;
+         display:flex; justify-content:center; padding:20px; margin:0; }
+  .widget { width:340px; background:#313244; border-radius:16px;
+            padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .header { font-size:13px; opacity:.7; margin-bottom:12px; }
+  .lesson { display:flex; padding:8px 10px; border-radius:8px;
+            margin-bottom:4px; gap:10px; align-items:center; }
+  .lesson.current { background:#89b4fa; color:#1e1e2e; font-weight:600; }
+  .lesson.done { opacity:.35; }
+  .time { font-size:12px; min-width:92px; opacity:.8; }
+  .name { font-size:14px; }
+  .room { font-size:11px; opacity:.6; margin-left:auto; }
+</style>
+</head>
+<body>
+<div class="widget">
+  <div class="header" id="header">Загрузка…</div>
+  <div id="schedule"></div>
+</div>
+
+<script>
+const days = ["Воскресенье","Понедельник","Вторник","Среда",
+              "Четверг","Пятница","Суббота"];
+
+// ✏️ Сюда вписываешь своё расписание
+const schedule = {
+  "Понедельник": [
+    { start:"08:30", end:"09:15", name:"Математика",    room:"204" },
+    { start:"09:25", end:"10:10", name:"Русский язык",   room:"112" },
+    { start:"10:25", end:"11:10", name:"Физика",        room:"301" },
+    { start:"11:25", end:"12:10", name:"История",       room:"205" },
+  ],
+  "Вторник": [
+    { start:"08:30", end:"09:15", name:"Информатика",   room:"310" },
+    { start:"09:25", end:"10:10", name:"Английский",    room:"108" },
+  ],
+  // ... остальные дни
+};
+
+function render() {
+  const now = new Date();
+  const dayName = days[now.getDay()];
+  const list = schedule[dayName] || [];
+  const header = document.getElementById('header');
+  const box = document.getElementById('schedule');
+
+  header.textContent = dayName + ", " + now.toLocaleDateString('ru-RU');
+
+  if (!list.length) {
+    box.innerHTML = '<div class="lesson">Уроков нет 🎉</div>';
+    return;
+  }
+
+  const nowMin = now.getHours()*60 + now.getMinutes();
+
+  box.innerHTML = list.map(l => {
+    const [sh,sm] = l.start.split(':').map(Number);
+    const [eh,em] = l.end.split(':').map(Number);
+    const s = sh*60+sm, e = eh*60+em;
+    let cls = '';
+    if (nowMin > e) cls = 'done';
+    else if (nowMin >= s && nowMin <= e) cls = 'current';
+
+    return `<div class="lesson ${cls}">
+      <div class="time">${l.start}–${l.end}</div>
+      <div class="name">${l.name}</div>
+      <div class="room">${l.room}</div>
+    </div>`;
+  }).join('');
+}
+
+render();
+setInterval(render, 30_000); // обновляем каждые 30 сек
+</script>
+</body>
+</html>
