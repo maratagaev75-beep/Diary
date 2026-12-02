@@ -2,120 +2,954 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Дневник 7Г</title>
+<meta name="description" content="Расписание и домашние задания 7Г: текущий урок, перемены, обратный отсчёт и заметки к каждому уроку.">
+<meta name="theme-color" content="#1e1e2e" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Дневник 7Г">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<script>
+  /* Тема применяется до отрисовки, чтобы не было «вспышки» */
+  (function () {
+    var t = 'auto';
+    try { t = localStorage.getItem('diary7g:theme') || 'auto'; } catch (e) {}
+    if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 <style>
-  body { font-family: system-ui, -apple-system, sans-serif; background:#1e1e2e; color:#cdd6f4;
-         display:flex; justify-content:center; padding:12px; margin:0; }
-  .widget { width:100%; max-width:400px; background:#313244; border-radius:16px;
-            padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.4); box-sizing: border-box; }
-  .header { font-size:14px; font-weight: 600; opacity:.9; margin-bottom:12px; text-align: center; }
-  .lesson { display:flex; padding:8px 10px; border-radius:8px;
-            margin-bottom:6px; gap:8px; align-items:center; background: #45475a; }
-  .lesson.current { background:#89b4fa; color:#1e1e2e; font-weight:600; }
-  .lesson.done { opacity:.35; }
-  .time { font-size:12px; min-width:85px; opacity:.8; font-weight: bold; }
-  .name { font-size:14px; flex-grow: 1; }
-  .room { font-size:12px; opacity:.7; font-weight: bold; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; }
-  .lesson.current .room { background: rgba(255,255,255,0.3); opacity: 1; }
+  /* ---------- Палитра Catppuccin: Mocha (тёмная) и Latte (светлая) ---------- */
+  :root, :root[data-theme="dark"] {
+    color-scheme: dark;
+    --rosewater:#f5e0dc; --flamingo:#f2cdcd; --pink:#f5c2e7; --mauve:#cba6f7;
+    --red:#f38ba8; --maroon:#eba0ac; --peach:#fab387; --yellow:#f9e2af;
+    --green:#a6e3a1; --teal:#94e2d5; --sky:#89dceb; --sapphire:#74c7ec;
+    --blue:#89b4fa; --lavender:#b4befe;
+    --text:#cdd6f4; --sub1:#bac2de; --sub0:#a6adc8; --ov2:#9399b2; --ov1:#7f849c; --ov0:#6c7086;
+    --s2:#585b70; --s1:#45475a; --s0:#313244; --base:#1e1e2e; --mantle:#181825; --crust:#11111b;
+    --on-accent:#1e1e2e; --panel:#313244; --row:#45475a;
+    --shadow: 0 10px 30px rgba(0,0,0,.45);
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --rosewater:#dc8a78; --flamingo:#dd7878; --pink:#ea76cb; --mauve:#8839ef;
+    --red:#d20f39; --maroon:#e64553; --peach:#fe640b; --yellow:#df8e1d;
+    --green:#40a02b; --teal:#179299; --sky:#04a5e5; --sapphire:#209fb5;
+    --blue:#1e66f5; --lavender:#7287fd;
+    --text:#4c4f69; --sub1:#5c5f77; --sub0:#6c6f85; --ov2:#7c7f93; --ov1:#8c8fa1; --ov0:#9ca0b0;
+    --s2:#acb0be; --s1:#bcc0cc; --s0:#ccd0da; --base:#eff1f5; --mantle:#e6e9ef; --crust:#dce0e8;
+    --on-accent:#eff1f5; --panel:#ffffff; --row:#eef0f5;
+    --shadow: 0 10px 30px rgba(76,79,105,.18);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--base); color: var(--text);
+    display: flex; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color: transparent;
+    transition: background .3s, color .3s;
+  }
+  button { font: inherit; color: inherit; }
+  .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* ---------- Шапка ---------- */
+  .top { display: flex; align-items: center; gap: 10px; padding: 4px 4px 0; }
+  .top-title { flex: 1; min-width: 0; }
+  .top-title h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.01em; }
+  .top-title h1 span { color: var(--mauve); }
+  .top-date { font-size: 13px; color: var(--sub0); margin-top: 2px; }
+  .clock { font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 700; color: var(--sub1); }
+  .icon-btn {
+    width: 38px; height: 38px; border-radius: 12px; border: 0; cursor: pointer;
+    background: var(--panel); display: grid; place-items: center; font-size: 17px;
+    transition: transform .15s, background .2s;
+  }
+  .icon-btn:hover { background: var(--row); }
+  .icon-btn:active { transform: scale(.92); }
+
+  /* ---------- Главная карточка (что происходит сейчас) ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    background: var(--panel); border-radius: 20px; padding: 16px 16px 14px;
+    box-shadow: var(--shadow);
+  }
+  .hero::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .16;
+    background: radial-gradient(120% 90% at 100% 0%, var(--accent, var(--blue)) 0%, transparent 60%);
+  }
+  .hero > * { position: relative; }
+  .hero-label {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--accent, var(--blue));
+  }
+  .hero-label .pill {
+    text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--sub0);
+    background: var(--row); padding: 2px 8px; border-radius: 999px;
+  }
+  .hero-main { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .hero-emoji {
+    width: 48px; height: 48px; flex: none; border-radius: 14px; display: grid; place-items: center;
+    font-size: 26px; background: color-mix(in srgb, var(--accent, var(--blue)) 22%, transparent);
+  }
+  .hero-text { min-width: 0; flex: 1; }
+  .hero-title { font-size: 21px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
+  .hero-sub { font-size: 13px; color: var(--sub0); margin-top: 3px; }
+  .hero-sub b { color: var(--text); font-weight: 700; }
+  .countdown {
+    font-variant-numeric: tabular-nums; font-size: 30px; font-weight: 800; line-height: 1;
+    color: var(--accent, var(--blue)); text-align: right; white-space: nowrap;
+  }
+  .countdown.long { font-size: 21px; }
+  .countdown small { display: block; font-size: 11px; font-weight: 600; color: var(--sub0); margin-top: 4px; letter-spacing: .02em; }
+  .bar { height: 8px; border-radius: 999px; background: var(--row); overflow: hidden; margin-top: 14px; }
+  .bar > i {
+    display: block; height: 100%; width: 0; border-radius: inherit;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--accent, var(--blue)) 70%, var(--mauve)), var(--accent, var(--blue)));
+    transition: width 1s linear;
+  }
+  .hero-next {
+    display: flex; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px dashed var(--s1); font-size: 13px; color: var(--sub0);
+  }
+  .hero-next b { color: var(--text); }
+  .hero-next .grow { flex: 1; min-width: 0; line-height: 1.35; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+    background: var(--row); color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .daybar { display: flex; gap: 3px; margin-top: 12px; }
+  .daybar i { flex: 1; height: 4px; border-radius: 2px; background: var(--s1); }
+  .daybar i.done { background: color-mix(in srgb, var(--accent, var(--blue)) 55%, var(--s1)); }
+  .daybar i.now { background: var(--accent, var(--blue)); box-shadow: 0 0 8px var(--accent, var(--blue)); }
+
+  /* ---------- Навигация по неделе ---------- */
+  .weeknav { display: flex; align-items: center; gap: 6px; }
+  .weeknav .range { flex: 1; text-align: center; font-size: 13px; font-weight: 600; color: var(--sub0); }
+  .today-btn {
+    border: 0; cursor: pointer; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px;
+    background: color-mix(in srgb, var(--blue) 20%, transparent); color: var(--blue);
+  }
+  .today-btn[hidden] { display: none; }
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .tab {
+    border: 0; cursor: pointer; background: var(--panel); border-radius: 14px; padding: 8px 0 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; position: relative;
+    transition: background .2s, transform .15s, color .2s;
+  }
+  .tab:hover { background: var(--row); }
+  .tab:active { transform: scale(.95); }
+  .tab .d { font-size: 12px; font-weight: 600; color: var(--sub0); }
+  .tab .n { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tab .dots { display: flex; gap: 2px; height: 5px; margin-top: 2px; }
+  .tab .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--peach); }
+  .tab .dots i.ok { background: var(--green); }
+  .tab.today::after {
+    content: ""; position: absolute; top: 6px; right: 8px; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--blue);
+  }
+  .tab.selected { background: var(--blue); color: var(--on-accent); }
+  .tab.selected .d { color: inherit; opacity: .8; }
+  .tab.selected.today::after { background: var(--on-accent); }
+
+  /* ---------- Список уроков ---------- */
+  .card { background: var(--panel); border-radius: 20px; padding: 10px; box-shadow: var(--shadow); touch-action: pan-y; }
+  .day-head { padding: 4px 6px 10px; }
+  .day-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
+  .day-head span { display: block; font-size: 12px; color: var(--sub0); margin-top: 2px; }
+  .lessons { display: flex; flex-direction: column; gap: 6px; }
+  .lesson {
+    --c: var(--blue);
+    position: relative; overflow: hidden; width: 100%; text-align: left; cursor: pointer;
+    display: grid; grid-template-columns: 26px 50px 1fr auto; align-items: center; gap: 10px;
+    padding: 10px 10px 10px 8px; border: 0; border-radius: 14px; background: var(--row);
+    transition: transform .15s, background .2s, opacity .3s;
+    animation: pop .35s both; animation-delay: calc(var(--i, 0) * 30ms);
+  }
+  .lesson::before {
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
+    background: var(--c);
+  }
+  .lesson:hover { background: color-mix(in srgb, var(--row) 85%, var(--c)); }
+  .lesson:active { transform: scale(.985); }
+  .lesson:focus-visible, .tab:focus-visible, .icon-btn:focus-visible, .today-btn:focus-visible {
+    outline: 2px solid var(--lavender); outline-offset: 2px;
+  }
+  .num {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c);
+  }
+  .time { font-size: 12px; line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--sub1); }
+  .time span { display: block; font-weight: 500; color: var(--ov2); }
+  .info { min-width: 0; }
+  .name { display: block; font-size: 15px; font-weight: 650; line-height: 1.2; overflow-wrap: anywhere; }
+  .hw {
+    font-size: 12px; color: var(--sub0); margin-top: 3px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+  }
+  .hw.done { text-decoration: line-through; opacity: .7; }
+  .room { text-align: right; }
+  .room .chip { background: color-mix(in srgb, var(--s2) 30%, transparent); }
+  .room .gym { font-size: 15px; }
+
+  .lesson.done { opacity: .42; }
+  .lesson.done:hover { opacity: .8; }
+  .lesson.current {
+    background: var(--c); color: var(--on-accent);
+    box-shadow: 0 6px 20px color-mix(in srgb, var(--c) 40%, transparent);
+  }
+  .lesson.current::before { display: none; }
+  .lesson.current .num { background: color-mix(in srgb, var(--on-accent) 25%, transparent); color: inherit; }
+  .lesson.current .time, .lesson.current .time span, .lesson.current .hw { color: inherit; opacity: .85; }
+  .lesson.current .room .chip { background: color-mix(in srgb, var(--on-accent) 25%, transparent); color: inherit; }
+  .lesson .live {
+    position: absolute; left: 0; bottom: 0; height: 3px; width: 0;
+    background: color-mix(in srgb, var(--on-accent) 55%, transparent); transition: width 1s linear;
+  }
+  .lesson.next-up { box-shadow: inset 0 0 0 2px var(--c); }
+
+  .break {
+    display: flex; align-items: center; gap: 8px; padding: 2px 10px; font-size: 12px; font-weight: 600; color: var(--yellow);
+    animation: pop .35s both;
+  }
+  .break::before, .break::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--yellow) 40%, transparent); }
+  .break b { font-variant-numeric: tabular-nums; }
+
+  .empty { text-align: center; padding: 26px 10px; color: var(--sub0); }
+  .empty .big { font-size: 42px; display: block; margin-bottom: 6px; }
+
+  .foot { text-align: center; font-size: 11px; color: var(--ov1); padding: 2px 0 4px; }
+  .foot kbd { font: inherit; background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+
+  /* ---------- Окно домашнего задания ---------- */
+  dialog {
+    border: 0; padding: 0; width: min(440px, calc(100% - 24px)); border-radius: 22px;
+    background: var(--panel); color: var(--text); box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  dialog::backdrop { background: rgba(17,17,27,.55); backdrop-filter: blur(3px); }
+  dialog[open] { animation: rise .25s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(20px) scale(.98); } }
+  .sheet { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+  .sheet-head { display: flex; gap: 12px; align-items: center; }
+  .sheet-head .hero-emoji { --accent: var(--c); }
+  .sheet-head h3 { margin: 0; font-size: 19px; font-weight: 800; }
+  .sheet-head p { margin: 2px 0 0; font-size: 13px; color: var(--sub0); }
+  .sheet textarea {
+    width: 100%; min-height: 120px; resize: vertical; border-radius: 14px; padding: 12px;
+    border: 2px solid transparent; background: var(--row); color: var(--text);
+    font: inherit; font-size: 15px; line-height: 1.4; outline: none; transition: border-color .2s;
+  }
+  .sheet textarea:focus { border-color: var(--c, var(--blue)); }
+  .sheet textarea::placeholder { color: var(--ov1); }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; }
+  .check input { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; }
+  .prev {
+    font-size: 12px; color: var(--sub0); background: var(--mantle); border-radius: 12px; padding: 10px 12px;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .prev b { color: var(--sub1); }
+  .sheet-actions { display: flex; gap: 8px; }
+  .btn {
+    border: 0; cursor: pointer; border-radius: 12px; padding: 11px 14px; font-weight: 700; font-size: 14px;
+    background: var(--row); transition: transform .15s, filter .2s;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { flex: 1; background: var(--c, var(--blue)); color: var(--on-accent); }
+  .btn.danger { color: var(--red); }
+  .btn:hover { filter: brightness(1.08); }
+
+  .toast {
+    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px);
+    background: var(--text); color: var(--base); padding: 9px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 10;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- Компактный режим для виджетов: ?compact ---------- */
+  body.compact { padding: 8px; }
+  body.compact .app { gap: 8px; max-width: 400px; }
+  body.compact .weeknav, body.compact .tabs, body.compact .foot, body.compact .top .icon-btn,
+  body.compact .hero-next, body.compact .daybar { display: none; }
+  body.compact .hero { padding: 12px; border-radius: 16px; }
+  body.compact .hero-emoji { width: 40px; height: 40px; font-size: 22px; }
+  body.compact .hero-title { font-size: 17px; }
+  body.compact .countdown { font-size: 24px; }
+  body.compact .card { padding: 8px; border-radius: 16px; }
+  body.compact .lesson { padding: 7px 8px 7px 6px; gap: 8px; }
+
+  @media (max-width: 360px) {
+    .lesson { grid-template-columns: 22px 44px 1fr auto; gap: 7px; }
+    .num { width: 22px; height: 22px; }
+    .hero-title { font-size: 18px; }
+    .countdown { font-size: 25px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
-<div class="widget">
-  <div class="header" id="header">Загрузка…</div>
-  <div id="schedule"></div>
+<div class="app">
+  <header class="top">
+    <div class="top-title">
+      <h1>Дневник <span>7Г</span></h1>
+      <div class="top-date" id="topDate">Загрузка…</div>
+    </div>
+    <div class="clock" id="clock" aria-label="Текущее время">--:--</div>
+    <button class="icon-btn" id="themeBtn" type="button" title="Тема оформления" aria-label="Сменить тему">🌓</button>
+  </header>
+
+  <section class="hero" id="hero" aria-live="polite"></section>
+
+  <nav class="weeknav" aria-label="Неделя">
+    <button class="icon-btn" id="prevWeek" type="button" aria-label="Предыдущая неделя">‹</button>
+    <div class="range" id="weekRange"></div>
+    <button class="today-btn" id="todayBtn" type="button" hidden>Сегодня</button>
+    <button class="icon-btn" id="nextWeek" type="button" aria-label="Следующая неделя">›</button>
+  </nav>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Дни недели"></div>
+
+  <main class="card" id="card">
+    <div class="day-head">
+      <h2 id="dayTitle"></h2>
+      <span id="daySummary"></span>
+    </div>
+    <div class="lessons" id="lessons"></div>
+  </main>
+
+  <footer class="foot">
+    Нажми на урок, чтобы записать ДЗ · свайп или <kbd>←</kbd> <kbd>→</kbd> — другой день
+  </footer>
 </div>
 
-<script>
-const days = ["Воскресенье","Понедельник","Вторник","Среда",
-              "Четверг","Пятница","Суббота"];
+<dialog id="hwDialog" aria-labelledby="hwTitle">
+  <form class="sheet" method="dialog" id="hwForm">
+    <div class="sheet-head">
+      <div class="hero-emoji" id="hwEmoji"></div>
+      <div>
+        <h3 id="hwTitle"></h3>
+        <p id="hwMeta"></p>
+      </div>
+    </div>
+    <textarea id="hwText" placeholder="Что задали? Например: §12, упр. 5–7, выучить правило" maxlength="2000"></textarea>
+    <label class="check"><input type="checkbox" id="hwDone"> Сделано ✅</label>
+    <div class="prev" id="hwPrev" hidden></div>
+    <div class="sheet-actions">
+      <button class="btn danger" type="button" id="hwDelete">Удалить</button>
+      <button class="btn" type="button" id="hwCancel">Отмена</button>
+      <button class="btn primary" type="submit" id="hwSave">Сохранить</button>
+    </div>
+  </form>
+</dialog>
 
-// Расписание 7Г
-const schedule = {
-  "Понедельник": [
-    { start:"12:35", end:"13:15", name:"Физика", room:"2.10" },
-    { start:"13:20", end:"14:00", name:"Разговоры о важном", room:"2.6" },
-    { start:"14:05", end:"14:45", name:"География", room:"2.1" },
-    { start:"14:50", end:"15:30", name:"Английский язык", room:"2.16/1.14" },
-    { start:"15:35", end:"16:15", name:"Алгебра", room:"2.6" },
-    { start:"16:20", end:"17:00", name:"Физкультура", room:"" }
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+
+/* =====================================================================
+   РАСПИСАНИЕ 7Г
+   Чтобы поменять расписание — правь только этот блок.
+   Ключ — номер дня недели: 1 = понедельник … 5 = пятница (6 — суббота).
+   ===================================================================== */
+const SCHEDULE = {
+  1: [ // Понедельник
+    { start: "12:35", end: "13:15", name: "Физика",             room: "2.10" },
+    { start: "13:20", end: "14:00", name: "Разговоры о важном", room: "2.6" },
+    { start: "14:05", end: "14:45", name: "География",          room: "2.1" },
+    { start: "14:50", end: "15:30", name: "Английский язык",    room: "2.16/1.14" },
+    { start: "15:35", end: "16:15", name: "Алгебра",            room: "2.6" },
+    { start: "16:20", end: "17:00", name: "Физкультура",        room: "" }
   ],
-  "Вторник": [
-    { start:"11:05", end:"11:45", name:"ПК Математика", room:"2.6" },
-    { start:"11:50", end:"12:30", name:"Физика", room:"2.10" },
-    { start:"12:35", end:"13:15", name:"Инф/англ", room:"2.10/1.14" },
-    { start:"13:20", end:"14:00", name:"Англ/инф", room:"2.16/2.10" },
-    { start:"14:05", end:"14:45", name:"Русский язык", room:"1.8" },
-    { start:"14:50", end:"15:30", name:"Музыка", room:"1.3" },
-    { start:"15:35", end:"16:15", name:"Литература", room:"1.8" }
+  2: [ // Вторник
+    { start: "11:05", end: "11:45", name: "ПК Математика",      room: "2.6" },
+    { start: "11:50", end: "12:30", name: "Физика",             room: "2.10" },
+    { start: "12:35", end: "13:15", name: "Инф/англ",           room: "2.10/1.14" },
+    { start: "13:20", end: "14:00", name: "Англ/инф",           room: "2.16/2.10" },
+    { start: "14:05", end: "14:45", name: "Русский язык",       room: "1.8" },
+    { start: "14:50", end: "15:30", name: "Музыка",             room: "1.3" },
+    { start: "15:35", end: "16:15", name: "Литература",         room: "1.8" }
   ],
-  "Среда": [
-    { start:"11:05", end:"11:45", name:"Алгебра", room:"2.6" },
-    { start:"11:50", end:"12:30", name:"История", room:"1.9" },
-    { start:"12:35", end:"13:15", name:"Русский язык", room:"1.8" },
-    { start:"13:20", end:"14:00", name:"ИЗО", room:"2.1" },
-    { start:"14:05", end:"14:45", name:"География", room:"2.1" },
-    { start:"14:50", end:"15:30", name:"Профориентация", room:"2.6" },
-    { start:"15:35", end:"16:15", name:"ПК Русский язык", room:"1.8" }
+  3: [ // Среда
+    { start: "11:05", end: "11:45", name: "Алгебра",            room: "2.6" },
+    { start: "11:50", end: "12:30", name: "История",            room: "1.9" },
+    { start: "12:35", end: "13:15", name: "Русский язык",       room: "1.8" },
+    { start: "13:20", end: "14:00", name: "ИЗО",                room: "2.1" },
+    { start: "14:05", end: "14:45", name: "География",          room: "2.1" },
+    { start: "14:50", end: "15:30", name: "Профориентация",     room: "2.6" },
+    { start: "15:35", end: "16:15", name: "ПК Русский язык",    room: "1.8" }
   ],
-  "Четверг": [
-    { start:"11:05", end:"11:45", name:"Русский язык", room:"1.8" },
-    { start:"11:50", end:"12:30", name:"Геометрия", room:"2.6" },
-    { start:"12:35", end:"13:15", name:"История", room:"1.9" },
-    { start:"13:20", end:"14:00", name:"Английский язык", room:"2.16/1.14" },
-    { start:"14:05", end:"14:45", name:"Вероятность", room:"2.6" },
-    { start:"14:50", end:"15:30", name:"Русский язык", room:"1.8" },
-    { start:"15:35", end:"16:15", name:"Литература", room:"1.8" }
+  4: [ // Четверг
+    { start: "11:05", end: "11:45", name: "Русский язык",       room: "1.8" },
+    { start: "11:50", end: "12:30", name: "Геометрия",          room: "2.6" },
+    { start: "12:35", end: "13:15", name: "История",            room: "1.9" },
+    { start: "13:20", end: "14:00", name: "Английский язык",    room: "2.16/1.14" },
+    { start: "14:05", end: "14:45", name: "Вероятность",        room: "2.6" },
+    { start: "14:50", end: "15:30", name: "Русский язык",       room: "1.8" },
+    { start: "15:35", end: "16:15", name: "Литература",         room: "1.8" }
   ],
-  "Пятница": [
-    { start:"11:05", end:"11:45", name:"Алгебра", room:"2.6" },
-    { start:"11:50", end:"12:30", name:"История", room:"1.9" },
-    { start:"12:35", end:"13:15", name:"Геометрия", room:"2.6" },
-    { start:"13:20", end:"14:00", name:"Технология", room:"2.12/2.8" },
-    { start:"14:05", end:"14:45", name:"Биология", room:"2.11" },
-    { start:"14:50", end:"15:30", name:"Физкультура", room:"" },
-    { start:"15:35", end:"16:15", name:"Технология", room:"2.12/2.8" }
-  ],
-  "Суббота": [],
-  "Воскресенье": []
+  5: [ // Пятница
+    { start: "11:05", end: "11:45", name: "Алгебра",            room: "2.6" },
+    { start: "11:50", end: "12:30", name: "История",            room: "1.9" },
+    { start: "12:35", end: "13:15", name: "Геометрия",          room: "2.6" },
+    { start: "13:20", end: "14:00", name: "Технология",         room: "2.12/2.8" },
+    { start: "14:05", end: "14:45", name: "Биология",           room: "2.11" },
+    { start: "14:50", end: "15:30", name: "Физкультура",        room: "" },
+    { start: "15:35", end: "16:15", name: "Технология",         room: "2.12/2.8" }
+  ]
 };
 
-function render() {
-  const now = new Date();
-  const dayName = days[now.getDay()];
-  const list = schedule[dayName] || [];
-  const header = document.getElementById('header');
-  const box = document.getElementById('schedule');
+/* Иконка и цвет для каждого предмета (первое совпадение побеждает) */
+const SUBJECTS = [
+  [/физкульт/i,               "🏃", "green"],
+  [/физик/i,                  "⚡", "sapphire"],
+  [/разговор/i,               "💬", "lavender"],
+  [/геометр/i,                "📐", "blue"],
+  [/вероятн/i,                "🎲", "blue"],
+  [/алгебр|математ/i,         "➗", "blue"],
+  [/^инф/i,                   "💻", "teal"],
+  [/англ/i,                   "🔤", "sky"],
+  [/русск/i,                  "✍️", "red"],
+  [/литерат/i,                "📚", "maroon"],
+  [/истор/i,                  "🏛️", "peach"],
+  [/географ/i,                "🌍", "green"],
+  [/биолог/i,                 "🧬", "green"],
+  [/музык/i,                  "🎵", "mauve"],
+  [/изо/i,                    "🎨", "pink"],
+  [/технолог/i,               "🛠️", "yellow"],
+  [/профориент/i,             "🧭", "flamingo"]
+];
 
-  // Красиво выводим дату
-  const options = { day: 'numeric', month: 'long' };
-  header.textContent = dayName + ", " + now.toLocaleDateString('ru-RU', options);
+/* ===================================================================== */
+
+const DAY_NAMES  = ["Воскресенье","Понедельник","Вторник","Среда","Четверг","Пятница","Суббота"];
+const DAY_SHORT  = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+const DAY_ACC    = ["в воскресенье","в понедельник","во вторник","в среду","в четверг","в пятницу","в субботу"];
+const MONTHS_GEN = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const STORE_KEY  = "diary7g:hw";
+const THEME_KEY  = "diary7g:theme";
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+
+/* Время. Для проверки можно открыть страницу с ?now=2026-12-01T13:30 */
+const timeOffset = (() => {
+  const p = params.get("now");
+  if (!p) return 0;
+  const t = new Date(p).getTime();
+  return Number.isFinite(t) ? t - Date.now() : 0;
+})();
+const now = () => new Date(Date.now() + timeOffset);
+
+if (params.has("compact") || params.has("widget")) document.body.classList.add("compact");
+
+/* ---------- Утилиты ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const secOfDay = (d) => d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const mondayOf = (d) => addDays(startOfDay(d), -((d.getDay() + 6) % 7));
+const lessonsOf = (d) => SCHEDULE[d.getDay()] || [];
+const fmtDate = (d) => `${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function plural(n, forms) {
+  const a = Math.abs(n) % 100, b = a % 10;
+  if (a > 10 && a < 20) return forms[2];
+  if (b > 1 && b < 5) return forms[1];
+  if (b === 1) return forms[0];
+  return forms[2];
+}
+const lessonsWord = (n) => `${n} ${plural(n, ["урок", "урока", "уроков"])}`;
+
+/* Длительность: 1 ч 05 мин / 12:34 */
+function fmtCountdown(sec) {
+  sec = Math.max(0, Math.ceil(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  if (h > 0) return `${h} ч ${pad(m)} мин`;
+  return `${m}:${pad(s)}`;
+}
+function fmtDuration(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  if (!h) return `${m} мин`;
+  return m ? `${h} ч ${m} мин` : `${h} ч`;
+}
+
+const subjectCache = new Map();
+function subject(name) {
+  if (!subjectCache.has(name)) {
+    const hit = SUBJECTS.find(([re]) => re.test(name));
+    subjectCache.set(name, { emoji: hit ? hit[1] : "📘", color: `var(--${hit ? hit[2] : "blue"})` });
+  }
+  return subjectCache.get(name);
+}
+
+function roomHTML(room) {
+  if (!room) return `<span class="chip gym" title="Спортзал">🏟️</span>`;
+  return `<span class="chip" title="Кабинет">${esc(room)}</span>`;
+}
+const roomText = (room) => room ? `каб. ${room}` : "спортзал";
+
+/* Название дня относительно сегодня */
+function relDay(d, today) {
+  const diff = Math.round((startOfDay(d) - startOfDay(today)) / 864e5);
+  if (diff === 0) return "Сегодня";
+  if (diff === 1) return "Завтра";
+  if (diff === 2) return "Послезавтра";
+  if (diff === -1) return "Вчера";
+  return DAY_NAMES[d.getDay()];
+}
+
+/* ---------- Хранилище домашки ---------- */
+let store = {};
+try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch (e) { store = {}; }
+const hwKey = (date, idx) => `${isoDate(date)}#${idx}`;
+function getHW(date, idx) {
+  const rec = store[hwKey(date, idx)];
+  const lesson = lessonsOf(date)[idx];
+  // если расписание поменялось — не показываем чужую домашку
+  if (!rec || (lesson && rec.name && rec.name !== lesson.name)) return null;
+  return rec;
+}
+function setHW(date, idx, rec) {
+  const k = hwKey(date, idx);
+  if (rec && rec.text.trim()) store[k] = rec; else delete store[k];
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); }
+  catch (e) { toast("Не удалось сохранить — память браузера недоступна"); }
+}
+function hwStats(date) {
+  let total = 0, done = 0;
+  lessonsOf(date).forEach((_, i) => { const r = getHW(date, i); if (r) { total++; if (r.done) done++; } });
+  return { total, done };
+}
+/* Последнее задание по тому же предмету до указанной даты */
+function previousHW(name, date) {
+  const limit = isoDate(date);
+  let best = null;
+  for (const [k, rec] of Object.entries(store)) {
+    const d = k.split("#")[0];
+    if (rec.name === name && d < limit && (!best || d > best.d)) best = { d, rec };
+  }
+  return best;
+}
+
+/* ---------- Состояние «что сейчас» ---------- */
+function nextSchoolDay(from) {
+  for (let i = 1; i <= 14; i++) {
+    const d = addDays(from, i);
+    if (lessonsOf(d).length) return d;
+  }
+  return null;
+}
+
+function getStatus(t) {
+  const list = lessonsOf(t);
+  const sec = secOfDay(t);
+  const spans = list.map((l) => ({ ...l, s: toMin(l.start) * 60, e: toMin(l.end) * 60 }));
+  if (spans.length) {
+    if (sec < spans[0].s) return { type: "before", idx: 0, next: spans[0], remain: spans[0].s - sec, spans };
+    for (let i = 0; i < spans.length; i++) {
+      const c = spans[i], n = spans[i + 1];
+      if (sec >= c.s && sec < c.e)
+        return { type: "lesson", idx: i, cur: c, next: n, remain: c.e - sec, progress: (sec - c.s) / (c.e - c.s), spans };
+      if (n && sec >= c.e && sec < n.s)
+        return { type: "break", idx: i + 1, prev: c, next: n, remain: n.s - sec, progress: (sec - c.e) / (n.s - c.e), spans };
+    }
+  }
+  return { type: spans.length ? "after" : "free", spans, nextDay: nextSchoolDay(t) };
+}
+
+/* День, который логично показать по умолчанию */
+function focusDate(t) {
+  const st = getStatus(t);
+  if (st.type === "after" || st.type === "free") return st.nextDay || startOfDay(t);
+  return startOfDay(t);
+}
+
+/* ---------- Рендер ---------- */
+const state = {
+  selected: focusDate(now()),
+  navigated: false,
+  today: startOfDay(now()),
+  listKey: ""
+};
+
+function renderTop(t) {
+  $("topDate").textContent = `${DAY_NAMES[t.getDay()]}, ${fmtDate(t)}`;
+  $("clock").textContent = `${pad(t.getHours())}:${pad(t.getMinutes())}`;
+}
+
+function dayBarHTML(st, activeIdx, doneUntil) {
+  return `<div class="daybar">${st.spans.map((_, i) =>
+    `<i class="${i < doneUntil ? "done" : ""} ${i === activeIdx ? "now" : ""}"></i>`).join("")}</div>`;
+}
+
+function nextDayLine(d, t) {
+  if (!d) return "";
+  const list = lessonsOf(d), first = list[0], hs = hwStats(d);
+  const hw = hs.total
+    ? ` · ДЗ: <b>${hs.done}/${hs.total}</b> ${hs.done === hs.total ? "✅" : "📌"}`
+    : "";
+  const when = relDay(d, t);
+  const label = when === DAY_NAMES[d.getDay()] ? DAY_ACC[d.getDay()][0].toUpperCase() + DAY_ACC[d.getDay()].slice(1) : when;
+  return `<div class="hero-next">
+      <span>${subject(first.name).emoji}</span>
+      <span class="grow">${label}: <b>${lessonsWord(list.length)}</b> с ${first.start}, первый — <b>${esc(first.name)}</b>${hw}</span>
+      ${roomHTML(first.room)}
+    </div>`;
+}
+
+function renderHero(t) {
+  const st = getStatus(t);
+  const hero = $("hero");
+  let html = "", accent = "var(--blue)";
+
+  if (st.type === "lesson") {
+    const sub = subject(st.cur.name);
+    accent = sub.color;
+    html = `
+      <div class="hero-label"><span>Идёт урок</span><span class="pill">${st.idx + 1} из ${st.spans.length}</span></div>
+      <div class="hero-main">
+        <div class="hero-emoji">${sub.emoji}</div>
+        <div class="hero-text">
+          <div class="hero-title">${esc(st.cur.name)}</div>
+          <div class="hero-sub">${roomText(st.cur.room)} · до <b>${st.cur.end}</b></div>
+        </div>
+        <div class="countdown${st.remain >= 3600 ? " long" : ""}">${fmtCountdown(st.remain)}<small>осталось</small></div>
+      </div>
+      <div class="bar"><i style="width:${(st.progress * 100).toFixed(2)}%"></i></div>
+      ${st.next
+        ? `<div class="hero-next"><span>${subject(st.next.name).emoji}</span>
+             <span class="grow">Далее в ${st.next.start}: <b>${esc(st.next.name)}</b></span>${roomHTML(st.next.room)}</div>`
+        : `<div class="hero-next"><span>🏁</span><span class="grow">Это последний урок на сегодня — держись!</span></div>`}
+      ${dayBarHTML(st, st.idx, st.idx)}`;
+  } else if (st.type === "break") {
+    const sub = subject(st.next.name);
+    accent = "var(--yellow)";
+    html = `
+      <div class="hero-label"><span>Перемена ☕</span><span class="pill">дальше ${st.idx + 1} из ${st.spans.length}</span></div>
+      <div class="hero-main">
+        <div class="hero-emoji">${sub.emoji}</div>
+        <div class="hero-text">
+          <div class="hero-title">${esc(st.next.name)}</div>
+          <div class="hero-sub">${st.next.room ? `Иди в <b>каб. ${esc(st.next.room)}</b>` : "Иди в <b>спортзал</b>"} · в ${st.next.start}</div>
+        </div>
+        <div class="countdown${st.remain >= 3600 ? " long" : ""}">${fmtCountdown(st.remain)}<small>до звонка</small></div>
+      </div>
+      <div class="bar"><i style="width:${(st.progress * 100).toFixed(2)}%"></i></div>
+      ${dayBarHTML(st, -1, st.idx)}`;
+  } else if (st.type === "before") {
+    const sub = subject(st.next.name);
+    accent = "var(--green)";
+    html = `
+      <div class="hero-label"><span>Скоро в школу 🎒</span><span class="pill">${lessonsWord(st.spans.length)}</span></div>
+      <div class="hero-main">
+        <div class="hero-emoji">${sub.emoji}</div>
+        <div class="hero-text">
+          <div class="hero-title">${esc(st.next.name)}</div>
+          <div class="hero-sub">Первый урок в <b>${st.next.start}</b> · ${roomText(st.next.room)}</div>
+        </div>
+        <div class="countdown${st.remain >= 3600 ? " long" : ""}">${fmtCountdown(st.remain)}<small>до начала</small></div>
+      </div>
+      <div class="hero-next"><span>🏁</span><span class="grow">Уроки закончатся в <b>${st.spans[st.spans.length - 1].end}</b></span></div>`;
+  } else {
+    const after = st.type === "after";
+    accent = after ? "var(--mauve)" : "var(--pink)";
+    const title = after ? "Уроки закончились 🎉" : (t.getDay() === 0 || t.getDay() === 6 ? "Выходной 😎" : "Сегодня уроков нет 🎉");
+    const sub = after
+      ? `Последний урок закончился в <b>${st.spans[st.spans.length - 1].end}</b>. Можно отдохнуть или сделать ДЗ.`
+      : "Отдыхай и набирайся сил!";
+    html = `
+      <div class="hero-label"><span>${after ? "Свободен" : "Без уроков"}</span></div>
+      <div class="hero-main">
+        <div class="hero-emoji">${after ? "🏠" : "🌴"}</div>
+        <div class="hero-text">
+          <div class="hero-title">${title}</div>
+          <div class="hero-sub">${sub}</div>
+        </div>
+      </div>
+      ${nextDayLine(st.nextDay, t)}`;
+  }
+
+  hero.style.setProperty("--accent", accent);
+  hero.innerHTML = html;
+  return st;
+}
+
+function renderNav(t) {
+  const mon = mondayOf(state.selected);
+  const fri = addDays(mon, 4);
+  const sameMonth = mon.getMonth() === fri.getMonth();
+  $("weekRange").textContent = sameMonth
+    ? `${mon.getDate()}–${fri.getDate()} ${MONTHS_GEN[fri.getMonth()]}`
+    : `${fmtDate(mon)} – ${fmtDate(fri)}`;
+
+  const tabs = [];
+  for (let i = 0; i < 5; i++) {
+    const d = addDays(mon, i);
+    const hs = hwStats(d);
+    const dots = [];
+    for (let k = 0; k < Math.min(hs.total, 4); k++) dots.push(`<i class="${k < hs.done ? "ok" : ""}"></i>`);
+    const sel = sameDay(d, state.selected), today = sameDay(d, t);
+    tabs.push(`<button type="button" role="tab" class="tab ${sel ? "selected" : ""} ${today ? "today" : ""}"
+        aria-selected="${sel}" data-date="${isoDate(d)}" title="${DAY_NAMES[d.getDay()]}, ${fmtDate(d)}">
+        <span class="d">${DAY_SHORT[d.getDay()]}</span><span class="n">${d.getDate()}</span>
+        <span class="dots">${dots.join("")}</span></button>`);
+  }
+  $("tabs").innerHTML = tabs.join("");
+  $("todayBtn").hidden = sameDay(state.selected, focusDate(t));
+}
+
+function renderList(t, st) {
+  const d = state.selected;
+  const list = lessonsOf(d);
+  const isToday = sameDay(d, t);
+  const isPast = startOfDay(d) < startOfDay(t);
+
+  const rel = relDay(d, t);
+  $("dayTitle").textContent = rel === DAY_NAMES[d.getDay()]
+    ? `${rel}, ${fmtDate(d)}`
+    : `${rel} · ${DAY_NAMES[d.getDay()].toLowerCase()}, ${fmtDate(d)}`;
 
   if (!list.length) {
-    box.innerHTML = '<div class="lesson" style="justify-content:center;">Уроков нет 🎉</div>';
+    $("daySummary").textContent = "";
+    $("lessons").innerHTML = `<div class="empty"><span class="big">🎉</span>Уроков нет</div>`;
     return;
   }
 
-  const nowMin = now.getHours()*60 + now.getMinutes();
+  const span = toMin(list[list.length - 1].end) - toMin(list[0].start);
+  const hs = hwStats(d);
+  $("daySummary").textContent = `${lessonsWord(list.length)} · ${list[0].start}–${list[list.length - 1].end} · ${fmtDuration(span)}`
+    + (hs.total ? ` · ДЗ ${hs.done}/${hs.total}` : "");
 
-  box.innerHTML = list.map(l => {
-    const [sh,sm] = l.start.split(':').map(Number);
-    const [eh,em] = l.end.split(':').map(Number);
-    const s = sh*60+sm, e = eh*60+em;
-    let cls = '';
-    if (nowMin > e) cls = 'done';
-    else if (nowMin >= s && nowMin <= e) cls = 'current';
+  const rows = [];
+  list.forEach((l, i) => {
+    let cls = "";
+    if (isToday) {
+      if (st.type === "after") cls = "done";
+      else if (st.type === "lesson") cls = i < st.idx ? "done" : i === st.idx ? "current" : "";
+      else if (st.type === "break") cls = i < st.idx ? "done" : i === st.idx ? "next-up" : "";
+      else if (st.type === "before" && i === 0) cls = "next-up";
 
-    return `<div class="lesson ${cls}">
-      <div class="time">${l.start}–${l.end}</div>
-      <div class="name">${l.name}</div>
-      ${l.room ? `<div class="room">${l.room}</div>` : ''}
-    </div>`;
-  }).join('');
+      if (st.type === "break" && i === st.idx) {
+        rows.push(`<div class="break">Перемена · ещё <b data-live="break">${fmtCountdown(st.remain)}</b></div>`);
+      }
+    } else if (isPast) {
+      cls = "done";
+    }
+
+    const sub = subject(l.name);
+    const hw = getHW(d, i);
+    rows.push(`<button type="button" class="lesson ${cls}" style="--c:${sub.color};--i:${i}" data-idx="${i}"
+        aria-label="${i + 1} урок, ${esc(l.name)}, ${l.start}–${l.end}, ${esc(roomText(l.room))}${hw ? ", есть домашнее задание" : ""}">
+        <span class="num">${i + 1}</span>
+        <span class="time">${l.start}<span>${l.end}</span></span>
+        <span class="info">
+          <span class="name">${sub.emoji} ${esc(l.name)}</span>
+          ${hw ? `<span class="hw ${hw.done ? "done" : ""}">${hw.done ? "✅" : "📌"} ${esc(hw.text)}</span>` : ""}
+        </span>
+        <span class="room">${roomHTML(l.room)}</span>
+        ${cls === "current" ? `<span class="live" data-live="lesson" style="width:${(st.progress * 100).toFixed(2)}%"></span>` : ""}
+      </button>`);
+  });
+  $("lessons").innerHTML = rows.join("");
 }
 
+/* Полная перерисовка */
+function render() {
+  const t = now();
+  renderTop(t);
+  const st = renderHero(t);
+  renderNav(t);
+  renderList(t, st);
+  state.listKey = listKey(t, st);
+}
+const listKey = (t, st) => `${isoDate(t)}|${isoDate(state.selected)}|${st.type}|${st.idx}`;
+
+/* Тик раз в секунду: лёгкое обновление, полная перерисовка — только при смене урока */
+function tick() {
+  const t = now();
+  const today = startOfDay(t);
+  if (!sameDay(today, state.today)) {           // наступил новый день
+    state.today = today;
+    if (!state.navigated) state.selected = focusDate(t);
+  }
+  renderTop(t);
+  const st = renderHero(t);
+  const key = listKey(t, st);
+  if (key !== state.listKey) {
+    if (!state.navigated && (st.type === "after")) state.selected = focusDate(t);
+    renderNav(t);
+    renderList(t, st);
+    state.listKey = listKey(t, st);
+    return;
+  }
+  const live = document.querySelector('[data-live="lesson"]');
+  if (live && st.type === "lesson") live.style.width = `${(st.progress * 100).toFixed(2)}%`;
+  const br = document.querySelector('[data-live="break"]');
+  if (br && st.type === "break") br.textContent = fmtCountdown(st.remain);
+}
+
+/* ---------- Навигация ---------- */
+function select(d, navigated = true) {
+  state.selected = startOfDay(d);
+  state.navigated = navigated;
+  render();
+}
+function shiftDay(dir) {
+  let d = state.selected;
+  do { d = addDays(d, dir); } while (d.getDay() === 0 || d.getDay() === 6);
+  select(d);
+}
+
+$("tabs").addEventListener("click", (e) => {
+  const b = e.target.closest(".tab");
+  if (b) { const [y, m, dd] = b.dataset.date.split("-").map(Number); select(new Date(y, m - 1, dd)); }
+});
+$("prevWeek").addEventListener("click", () => select(addDays(state.selected, -7)));
+$("nextWeek").addEventListener("click", () => select(addDays(state.selected, 7)));
+$("todayBtn").addEventListener("click", () => select(focusDate(now()), false));
+
+document.addEventListener("keydown", (e) => {
+  if ($("hwDialog").open || e.target.closest("textarea, input")) return;
+  if (e.key === "ArrowLeft") shiftDay(-1);
+  else if (e.key === "ArrowRight") shiftDay(1);
+  else if (e.key === "t" || e.key === "е") select(focusDate(now()), false);
+});
+
+/* Свайп влево/вправо по карточке — соседний день */
+(() => {
+  let x0 = null, y0 = null;
+  const card = $("card");
+  card.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  card.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) shiftDay(dx < 0 ? 1 : -1);
+  }, { passive: true });
+})();
+
+/* ---------- Домашнее задание ---------- */
+const dlg = $("hwDialog");
+let editing = null;
+
+$("lessons").addEventListener("click", (e) => {
+  const b = e.target.closest(".lesson");
+  if (b) openHW(state.selected, Number(b.dataset.idx));
+});
+
+function openHW(date, idx) {
+  const l = lessonsOf(date)[idx];
+  if (!l) return;
+  editing = { date, idx };
+  const sub = subject(l.name);
+  const rec = getHW(date, idx);
+  dlg.style.setProperty("--c", sub.color);
+  $("hwEmoji").textContent = sub.emoji;
+  $("hwEmoji").style.setProperty("--accent", sub.color);
+  $("hwTitle").textContent = l.name;
+  $("hwMeta").textContent = `${DAY_NAMES[date.getDay()]}, ${fmtDate(date)} · ${idx + 1} урок, ${l.start}–${l.end} · ${roomText(l.room)}`;
+  $("hwText").value = rec ? rec.text : "";
+  $("hwDone").checked = !!(rec && rec.done);
+  $("hwDelete").hidden = !rec;
+
+  const prev = previousHW(l.name, date);
+  const box = $("hwPrev");
+  if (prev) {
+    const [y, m, d] = prev.d.split("-").map(Number);
+    box.innerHTML = `<b>Прошлое задание (${fmtDate(new Date(y, m - 1, d))}):</b>\n${esc(prev.rec.text)}`;
+    box.hidden = false;
+  } else box.hidden = true;
+
+  dlg.showModal();
+  if (!matchMedia("(pointer: coarse)").matches) $("hwText").focus();
+}
+
+function saveHW() {
+  if (!editing) return;
+  const l = lessonsOf(editing.date)[editing.idx];
+  const text = $("hwText").value.trim();
+  setHW(editing.date, editing.idx, text ? { text, done: $("hwDone").checked, name: l.name, updated: Date.now() } : null);
+  dlg.close();
+  render();
+  toast(text ? "ДЗ сохранено 📌" : "ДЗ удалено");
+}
+
+$("hwForm").addEventListener("submit", (e) => { e.preventDefault(); saveHW(); });
+$("hwCancel").addEventListener("click", () => dlg.close());
+$("hwDelete").addEventListener("click", () => { $("hwText").value = ""; saveHW(); });
+$("hwText").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) saveHW(); });
+dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // клик по фону
+dlg.addEventListener("close", () => { editing = null; });
+
+/* ---------- Тема ---------- */
+const THEMES = ["auto", "dark", "light"];
+const THEME_ICON = { auto: "🌓", dark: "🌙", light: "☀️" };
+const THEME_NAME = { auto: "как в системе", dark: "тёмная", light: "светлая" };
+let themePref = (() => { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; } })();
+const mq = matchMedia("(prefers-color-scheme: light)");
+
+function applyTheme() {
+  const t = themePref === "auto" ? (mq.matches ? "light" : "dark") : themePref;
+  document.documentElement.dataset.theme = t;
+  $("themeColor").setAttribute("content", t === "light" ? "#eff1f5" : "#1e1e2e");
+  $("themeBtn").textContent = THEME_ICON[themePref];
+  $("themeBtn").title = `Тема: ${THEME_NAME[themePref]}`;
+}
+$("themeBtn").addEventListener("click", () => {
+  themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+  try { localStorage.setItem(THEME_KEY, themePref); } catch (e) {}
+  applyTheme();
+  toast(`Тема: ${THEME_NAME[themePref]}`);
+});
+mq.addEventListener?.("change", applyTheme);
+
+/* ---------- Уведомление ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+/* Синхронизация домашки между вкладками */
+window.addEventListener("storage", (e) => {
+  if (e.key !== STORE_KEY) return;
+  try { store = JSON.parse(e.newValue || "{}") || {}; } catch (_) { store = {}; }
+  render();
+});
+
+/* ---------- Старт ---------- */
+applyTheme();
 render();
-setInterval(render, 30_000); // Обновляем каждые 30 секунд
+(function loop() {             // тик ровно на границе секунды
+  tick();
+  setTimeout(loop, 1000 - (Date.now() % 1000) + 5);
+})();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+
+/* Офлайн-режим и установка на главный экран */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
 </script>
 </body>
 </html>
