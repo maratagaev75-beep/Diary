@@ -1,14 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#cba6f7"/>
-      <stop offset="1" stop-color="#89b4fa"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="#1e1e2e"/>
-  <rect x="112" y="96" width="288" height="336" rx="40" fill="url(#g)"/>
-  <rect x="112" y="96" width="56" height="336" rx="28" fill="#1e1e2e" opacity=".25"/>
-  <rect x="200" y="160" width="152" height="24" rx="12" fill="#1e1e2e" opacity=".55"/>
-  <rect x="200" y="212" width="112" height="24" rx="12" fill="#1e1e2e" opacity=".4"/>
-  <text x="276" y="368" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="104" font-weight="800" fill="#1e1e2e">7Г</text>
+  <rect width="512" height="512" fill="#f6f6f4"/>
+  <rect x="120" y="96" width="272" height="320" fill="none" stroke="#151515" stroke-width="16"/>
+  <line x1="168" y1="96" x2="168" y2="416" stroke="#151515" stroke-width="8"/>
+  <text x="280" y="300" text-anchor="middle" font-family="PT Serif, Georgia, serif" font-size="120" font-weight="700" fill="#151515">7Г</text>
 </svg>
