@@ -1,7 +1,7 @@
 /* Офлайн-режим.
    Страница: сначала из сети (всегда свежее расписание), без интернета — из кэша.
    Шрифты и иконка: из кэша, в фоне обновляются. */
-const CACHE = "diary7g-v2";
+const CACHE = "diary7g-v3";
 const ASSETS = [
   "./", "./index.html", "./manifest.webmanifest", "./icon.svg",
   "./fonts/pt-serif-cyrillic-400-normal.woff2", "./fonts/pt-serif-cyrillic-700-normal.woff2",

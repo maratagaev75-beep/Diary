@@ -129,13 +129,16 @@
   .hw { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere;
         display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hw.done { text-decoration: line-through; }
-  .room { font-size: 15px; text-align: right; white-space: nowrap; }
+  .where { text-align: right; white-space: nowrap; line-height: 1.2; }
+  .room { display: block; font-size: 15px; }
+  .teacher { display: block; font-size: 13px; color: var(--muted); }
+  .sub { display: block; font-size: 13px; color: var(--muted); font-style: italic; margin-top: 1px; }
   .room.gym { color: var(--muted); font-style: italic; }
 
   .lesson.done { color: var(--faint); }
-  .lesson.done .num, .lesson.done .time span, .lesson.done .hw, .lesson.done .room { color: var(--faint); }
+  .lesson.done .num, .lesson.done .time span, .lesson.done .hw, .lesson.done .room, .lesson.done .teacher, .lesson.done .sub { color: var(--faint); }
   .lesson.current { background: var(--inv-bg); color: var(--inv-fg); }
-  .lesson.current .num, .lesson.current .time span, .lesson.current .hw, .lesson.current .room { color: var(--inv-fg); opacity: .8; }
+  .lesson.current .num, .lesson.current .time span, .lesson.current .hw, .lesson.current .room, .lesson.current .teacher, .lesson.current .sub { color: var(--inv-fg); opacity: .8; }
   .lesson.next-up { box-shadow: inset 3px 0 0 var(--fg); }
   .lesson:focus-visible, .tab:focus-visible, .arrow:focus-visible, .link:focus-visible, .btn:focus-visible {
     outline: 2px solid var(--fg); outline-offset: -2px;
@@ -160,6 +163,7 @@
   .vac-row.now { margin: 0 -14px; padding: 10px 14px; background: var(--inv-bg); color: var(--inv-fg); }
   .vac-row.now .vac-dates { color: var(--inv-fg); opacity: .8; }
 
+  .foot-btns { display: flex; flex-direction: column; gap: 6px; align-items: stretch; flex: none; }
   .foot { display: flex; justify-content: space-between; align-items: center; gap: 10px;
           margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
@@ -234,8 +238,11 @@
   <section class="vac" id="vac" aria-label="Каникулы"></section>
 
   <footer class="foot">
-    <span>Нажми на урок, чтобы записать ДЗ</span>
-    <button class="link" id="themeBtn" type="button">Тема: авто</button>
+    <span>Классный руководитель: <span id="classTeacher"></span><br>Нажми на урок, чтобы записать ДЗ</span>
+    <span class="foot-btns">
+      <button class="link" id="groupBtn" type="button" title="Информатика и английский идут по подгруппам">Подгруппа: обе</button>
+      <button class="link" id="themeBtn" type="button">Тема: авто</button>
+    </span>
   </footer>
 </div>
 
@@ -262,8 +269,12 @@
 'use strict';
 
 /* ====================== ЗВОНКИ ======================
-   номер урока: [начало, конец]  (урок 40 минут)          */
+   номер урока: [начало, конец]                            */
 const BELLS = {
+  1:  ["8:00",  "8:40"],
+  2:  ["8:45",  "9:25"],
+  3:  ["9:30",  "10:10"],
+  4:  ["10:20", "11:00"],
   5:  ["11:05", "11:45"],
   6:  ["11:50", "12:30"],
   7:  ["12:35", "13:15"],
@@ -271,60 +282,64 @@ const BELLS = {
   9:  ["14:05", "14:45"],
   10: ["14:50", "15:30"],
   11: ["15:35", "16:15"],
-  12: ["16:20", "17:00"]
+  12: ["16:20", "17:00"],
+  13: ["17:05", "17:45"]
 };
 
 /* ==================== РАСПИСАНИЕ ====================
-   1 = понедельник ... 5 = пятница.  [номер урока, предмет, кабинет]
-   Пустой кабинет — спортзал.                              */
+   1 = понедельник ... 5 = пятница.
+   [номер урока, предмет, кабинет, учитель]
+   Пустой кабинет — спортзал.
+   Уроки по подгруппам: [номер, [подгруппа 1], [подгруппа 2]],
+   где подгруппа — [предмет, кабинет, учитель].              */
 const WEEK = {
-  1: [ // Понедельник
-    [7,  "Физика",             "2.10"],
-    [8,  "Разговоры о важном", "2.6"],
-    [9,  "География",          "2.1"],
-    [10, "Английский язык",    "2.16/1.14"],
-    [11, "Алгебра",            "2.6"],
-    [12, "Физкультура",        ""]
+  1: [ // Понедельник — с 7-го урока
+    [7,  "Физика",             "2.10", ""],
+    [8,  "Разговоры о важном", "2.6",  ""],
+    [9,  "География",          "2.1",  "Т"],
+    [10, ["Английский язык", "2.16", "Ж"], ["Английский язык", "1.14", "Д"]],
+    [11, "Алгебра",            "2.6",  "В"],
+    [12, "Физкультура",        "",     "А"]
   ],
-  2: [ // Вторник
-    [5,  "ПК Математика",      "2.6"],
-    [6,  "Физика",             "2.10"],
-    [7,  "Инф/англ",           "2.10/1.14"],
-    [8,  "Англ/инф",           "2.16/2.10"],
-    [9,  "Русский язык",       "1.8"],
-    [10, "Музыка",             "1.3"],
-    [11, "Литература",         "1.8"]
+  2: [ // Вторник — с 5-го урока
+    [5,  "ПК Математика",      "2.6",  "В"],
+    [6,  "Физика",             "2.10", ""],
+    [7,  ["Информатика", "2.10", "Д"], ["Английский язык", "1.14", "Д"]],
+    [8,  ["Английский язык", "2.16", "Ж"], ["Информатика", "2.10", "Д"]],
+    [9,  "Русский язык",       "1.8",  "С"],
+    [10, "Музыка",             "1.3",  "З"],
+    [11, "Литература",         "1.8",  "С"]
   ],
-  3: [ // Среда
-    [5,  "Алгебра",            "2.6"],
-    [6,  "История",            "1.9"],
-    [7,  "Русский язык",       "1.8"],
-    [8,  "ИЗО",                "2.1"],
-    [9,  "География",          "2.1"],
-    [10, "Профориентация",     "2.6"],
-    [11, "ПК Русский язык",    "1.8"],
-    [12, "Литература",         "1.8"]
+  3: [ // Среда — с 6-го урока
+    [6,  "Алгебра",            "2.6",  "В"],
+    [7,  "История",            "1.9",  "Б"],
+    [8,  "Русский язык",       "1.8",  "С"],
+    [9,  "ИЗО",                "2.1",  "Т"],
+    [10, "География",          "2.1",  "Т"],
+    [11, "Профориентация",     "2.6",  ""],
+    [12, "ПК Русский язык",    "1.8",  "С"]
   ],
-  4: [ // Четверг
-    [5,  "Русский язык",       "1.8"],
-    [6,  "Геометрия",          "2.6"],
-    [7,  "История",            "1.9"],
-    [8,  "Английский язык",    "2.16/1.14"],
-    [9,  "Вероятность",        "2.6"],
-    [10, "Русский язык",       "1.8"],
-    [11, "Русский язык",       "1.8"]
+  4: [ // Четверг — с 7-го урока
+    [7,  "Геометрия",          "2.6",  "В"],
+    [8,  "Русский язык",       "1.8",  "С"],
+    [9,  "История",            "1.9",  "Б"],
+    [10, ["Английский язык", "2.16", "Ж"], ["Английский язык", "1.14", "Д"]],
+    [11, "Вероятность",        "2.6",  "В"],
+    [12, "Русский язык",       "1.8",  "С"],
+    [13, "Литература",         "1.8",  "С"]
   ],
-  5: [ // Пятница
-    [5,  "Алгебра",            "2.6"],
-    [6,  "История",            "1.9"],
-    [7,  "Геометрия",          "2.6"],
-    [8,  "Технология",         "2.12/2.8"],
-    [9,  "Биология",           "2.11"],
-    [10, "Физкультура",        ""],
-    [11, "Физкультура",        ""],
-    [12, "Технология",         "2.12/2.8"]
+  5: [ // Пятница — с 7-го урока
+    [7,  "Алгебра",            "2.6",  "В"],
+    [8,  "История",            "1.9",  "Б"],
+    [9,  "Геометрия",          "2.6",  "В"],
+    [10, "Технология",         "2.12/2.8", ""],
+    [11, "Биология",           "2.11", "М"],
+    [12, "Физкультура",        "",     "А"],
+    [13, "Технология",         "2.12/2.8", ""]
   ]
 };
+
+const CLASS_TEACHER = "Власова";
 
 /* ===================== КАНИКУЛЫ =====================
    from–to — каникулы включительно, back — первый учебный день */
@@ -389,6 +404,8 @@ function fmtDuration(min) {
   return h ? (m ? `${h} ч ${m} мин` : `${h} ч`) : `${m} мин`;
 }
 const roomText = (r) => r ? `каб. ${r}` : "спортзал";
+const teacherText = (l) => l.teacher ? `, учитель ${l.teacher}` : "";
+const groupNote = (l) => l.split ? (group ? ` (${group}-я подгруппа)` : " (по подгруппам)") : "";
 const roomHTML = (r) => r ? `<span class="room">${esc(r)}</span>` : `<span class="room gym">спортзал</span>`;
 
 /* ---------- календарь ---------- */
@@ -404,13 +421,31 @@ function offReason(d) {
   if (d.getDay() === 0 || d.getDay() === 6) return { type: "weekend" };
   return null;
 }
+/* Подгруппа: 0 — обе, 1 или 2 */
+const GROUP_KEY = "diary7g:group";
+let group = (() => { try { return Number(localStorage.getItem(GROUP_KEY)) || 0; } catch (e) { return 0; } })();
+if (![0, 1, 2].includes(group)) group = 0;
+
+function buildLesson(row) {
+  const n = row[0], start = BELLS[n][0], end = BELLS[n][1];
+  if (Array.isArray(row[1])) {
+    const [g1, g2] = [row[1], row[2]];
+    const id = g1[0] === g2[0] ? g1[0] : `${g1[0]} / ${g2[0]}`;
+    if (group) {
+      const g = group === 1 ? g1 : g2;
+      return { n, start, end, id, name: g[0], room: g[1], teacher: g[2], split: true };
+    }
+    const join = (a, b) => (a === b ? a : `${a}/${b}`);
+    return { n, start, end, id, name: id, room: join(g1[1], g2[1]), teacher: join(g1[2], g2[2]), split: true };
+  }
+  const [, name, room, teacher] = row;
+  return { n, start, end, id: name, name, room, teacher: teacher || "", split: false };
+}
 const lessonCache = new Map();
 function lessonsOf(d) {
   const key = iso(d);
   if (!lessonCache.has(key)) {
-    const list = offReason(d) ? [] : (WEEK[d.getDay()] || []).map(([n, name, room]) => ({
-      n, name, room, start: BELLS[n][0], end: BELLS[n][1]
-    }));
+    const list = offReason(d) ? [] : (WEEK[d.getDay()] || []).map(buildLesson);
     lessonCache.set(key, list);
   }
   return lessonCache.get(key);
@@ -433,7 +468,7 @@ try { store = JSON.parse(localStorage.getItem(STORE_KEY) || "{}") || {}; } catch
 const hwKey = (d, i) => `${iso(d)}#${i}`;
 function getHW(d, i) {
   const rec = store[hwKey(d, i)], l = lessonsOf(d)[i];
-  if (!rec || !l || (rec.name && rec.name !== l.name)) return null;
+  if (!rec || !l || (rec.name && rec.name !== l.id && rec.name !== l.name)) return null;
   return rec;
 }
 function setHW(d, i, rec) {
@@ -502,7 +537,7 @@ function renderNow(t) {
     const c = st.cur;
     h = `<div class="kicker">Идёт ${c.n}-й урок · ${st.idx + 1} из ${st.sp.length} сегодня</div>
       <div class="now-row">
-        <div><div class="now-title">${esc(c.name)}</div><div class="now-sub">${roomText(c.room)}, до <b>${c.end}</b></div></div>
+        <div><div class="now-title">${esc(c.name)}</div><div class="now-sub">${roomText(c.room)}${teacherText(c)}, до <b>${c.end}</b></div></div>
         <div class="count"><span class="v">${fmtCountdown(st.remain)}</span><span class="l">до звонка</span></div>
       </div>
       <div class="bar"><i style="width:${(st.progress * 100).toFixed(2)}%"></i></div>
@@ -513,7 +548,7 @@ function renderNow(t) {
     const n = st.next;
     h = `<div class="kicker">Перемена · дальше ${n.n}-й урок</div>
       <div class="now-row">
-        <div><div class="now-title">${esc(n.name)}</div><div class="now-sub">${n.room ? `Кабинет <b>${esc(n.room)}</b>` : "<b>Спортзал</b>"}, в ${n.start}</div></div>
+        <div><div class="now-title">${esc(n.name)}</div><div class="now-sub">${n.room ? `Кабинет <b>${esc(n.room)}</b>` : "<b>Спортзал</b>"}${teacherText(n)}, в ${n.start}</div></div>
         <div class="count"><span class="v">${fmtCountdown(st.remain)}</span><span class="l">до звонка</span></div>
       </div>
       <div class="bar"><i style="width:${(st.progress * 100).toFixed(2)}%"></i></div>`;
@@ -606,9 +641,10 @@ function renderDay(t, st) {
         aria-label="${l.n}-й урок, ${esc(l.name)}, ${l.start}–${l.end}, ${esc(roomText(l.room))}">
       <span class="num">${l.n}</span>
       <span class="time">${l.start}<span>${l.end}</span></span>
-      <span class="info"><span class="name">${esc(l.name)}</span>${hw
+      <span class="info"><span class="name">${esc(l.name)}</span>${l.split && !group
+        ? `<span class="sub">по подгруппам</span>` : ""}${hw
         ? `<span class="hw ${hw.done ? "done" : ""}">ДЗ: ${esc(hw.text)}</span>` : ""}</span>
-      ${roomHTML(l.room)}
+      <span class="where">${roomHTML(l.room)}${l.teacher ? `<span class="teacher">${esc(l.teacher)}</span>` : ""}</span>
     </button>`;
   });
   $("lessons").innerHTML = html;
@@ -702,11 +738,11 @@ function openHW(d, i) {
   editing = { d, i };
   const rec = getHW(d, i);
   $("hwTitle").textContent = l.name;
-  $("hwMeta").textContent = `${cap(DAY_NAMES[d.getDay()])}, ${fmtDate(d)} · ${l.n}-й урок, ${l.start}–${l.end} · ${roomText(l.room)}`;
+  $("hwMeta").textContent = `${cap(DAY_NAMES[d.getDay()])}, ${fmtDate(d)} · ${l.n}-й урок, ${l.start}–${l.end} · ${roomText(l.room)}${teacherText(l)}${groupNote(l)}`;
   $("hwText").value = rec ? rec.text : "";
   $("hwDone").checked = !!(rec && rec.done);
   $("hwDelete").hidden = !rec;
-  const prev = previousHW(l.name, d);
+  const prev = previousHW(l.id, d);
   if (prev) { $("hwPrev").textContent = `Прошлое задание, ${fmtDate(parseISO(prev.day))}:\n${prev.rec.text}`; $("hwPrev").hidden = false; }
   else $("hwPrev").hidden = true;
   dlg.showModal();
@@ -715,7 +751,7 @@ function openHW(d, i) {
 function saveHW() {
   if (!editing) return;
   const l = lessonsOf(editing.d)[editing.i], text = $("hwText").value.trim();
-  setHW(editing.d, editing.i, text ? { text, done: $("hwDone").checked, name: l.name, updated: Date.now() } : null);
+  setHW(editing.d, editing.i, text ? { text, done: $("hwDone").checked, name: l.id, updated: Date.now() } : null);
   dlg.close();
   render();
   toast(text ? "Сохранено" : "Удалено");
@@ -726,6 +762,19 @@ $("hwDelete").addEventListener("click", () => { $("hwText").value = ""; saveHW()
 $("hwText").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) saveHW(); });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 dlg.addEventListener("close", () => { editing = null; });
+
+/* ---------- подгруппа ---------- */
+const GROUP_NAME = { 0: "обе", 1: "1-я", 2: "2-я" };
+function applyGroup() { $("groupBtn").textContent = `Подгруппа: ${GROUP_NAME[group]}`; }
+$("groupBtn").addEventListener("click", () => {
+  group = (group + 1) % 3;
+  try { localStorage.setItem(GROUP_KEY, String(group)); } catch (e) {}
+  lessonCache.clear();
+  applyGroup();
+  render();
+  toast(group ? `Показываю ${GROUP_NAME[group]} подгруппу` : "Показываю обе подгруппы");
+});
+$("classTeacher").textContent = CLASS_TEACHER;
 
 /* ---------- тема ---------- */
 const THEMES = ["auto", "light", "dark"];
@@ -762,6 +811,7 @@ window.addEventListener("storage", (e) => {
 
 /* ---------- старт ---------- */
 applyTheme();
+applyGroup();
 render();
 (function loop() { tick(); setTimeout(loop, 1000 - (Date.now() % 1000) + 5); })();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
